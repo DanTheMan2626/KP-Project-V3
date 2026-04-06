@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Property Dialer</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0b0d;
+  --s1: #111318;
+  --s2: #181b22;
+  --s3: #1f232d;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.11);
+  --text: #dde1ea;
+  --text2: #7a8194;
+  --text3: #3f4557;
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,0.08);
+  --green-b: rgba(34,197,94,0.2);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.08);
+  --red-b: rgba(239,68,68,0.2);
+  --blue: #3b82f6;
+  --blue-bg: rgba(59,130,246,0.08);
+  --blue-b: rgba(59,130,246,0.2);
+  --amber: #f59e0b;
+  --amber-bg: rgba(245,158,11,0.08);
+  --amber-b: rgba(245,158,11,0.2);
+  --accent: #3b82f6;
+  --r: 8px;
+  --r2: 12px;
+  --font: 'Syne', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5}
+
+/* LAYOUT */
+.layout{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+
+/* LEFT */
+.left{background:var(--s1);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.left-head{padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-mark svg{width:16px;height:16px;fill:white}
+.logo-name{font-size:15px;font-weight:700;letter-spacing:-0.3px;color:var(--text)}
+.logo-sub{font-size:10px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;font-weight:500}
+.left-body{flex:1;padding:16px 20px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.flabel{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+textarea{width:100%;font-family:var(--mono);font-size:11.5px;line-height:1.7;background:var(--s2);border:1px solid var(--border);border-radius:var(--r);color:var(--text);padding:10px 12px;resize:none;min-height:200px;flex:1;transition:border-color .15s}
+textarea:focus{outline:none;border-color:var(--border2)}
+textarea::placeholder{color:var(--text3)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.stat{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:9px 10px;text-align:center}
+.stat-n{font-size:22px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.stat-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;font-weight:600;margin-top:3px}
+.stat-n.g{color:var(--green)} .stat-n.r{color:var(--red)} .stat-n.b{color:var(--blue)}
+.left-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px}
+.btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:10px 14px;border-radius:var(--r);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;border:none;width:100%;letter-spacing:.2px}
+.btn svg{width:13px;height:13px;flex-shrink:0}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#5b9cf9}
+.btn-primary:active{transform:scale(.98)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text)}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover{background:#16a34a}
+.btn:disabled{opacity:.3;cursor:not-allowed;transform:none!important}
+.sep{height:1px;background:var(--border)}
+
+/* RIGHT */
+.right{background:var(--bg);display:flex;flex-direction:column}
+
+/* AUTO-DIAL BAR */
+.autodial-bar{background:var(--s1);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:52px}
+.autodial-bar.hidden{display:none}
+.ad-status{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.5px;text-transform:uppercase;display:flex;align-items:center;gap:7px;flex:1;min-width:120px;font-family:'Syne',system-ui,sans-serif}
+.ad-status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--blue);animation:blink 1s infinite;flex-shrink:0}
+.ad-status.paused{color:var(--amber)}
+.ad-status.paused::before{background:var(--amber);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.ad-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);border:1px solid rgba(255,255,255,0.18);background:#22262f;color:#c8cdd8;font-family:'Syne',system-ui,sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap;min-width:fit-content;line-height:1}
+.ad-btn svg{width:12px;height:12px;flex-shrink:0}
+.ad-btn:hover{color:#fff;border-color:rgba(255,255,255,0.3);background:#2a2f3a}
+.ad-btn.danger{color:#f87171;border-color:rgba(239,68,68,0.4);background:rgba(239,68,68,0.08)}
+.ad-btn.danger:hover{background:rgba(239,68,68,0.18);color:#fca5a5}
+.ad-btn.resume{color:#4ade80;border-color:rgba(34,197,94,0.4);background:rgba(34,197,94,0.08)}
+.ad-btn.resume:hover{background:rgba(34,197,94,0.18);color:#86efac}
+
+/* WA BAR */
+.wa-bar{background:var(--s1);border-bottom:1px solid var(--border);padding:10px 24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wa-bar.hidden{display:none}
+.wa-info{font-size:12px;color:var(--text2);flex:1}
+.wa-info strong{color:var(--text);font-weight:600}
+
+/* RESULTS AREA */
+.right-body{flex:1;padding:20px 24px;overflow-y:auto}
+.right-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px}
+.prop-block{flex:1}
+.prop-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text3);margin-bottom:3px}
+.prop-addr{font-size:17px;font-weight:700;letter-spacing:-.3px;color:var(--text);line-height:1.3}
+.prop-addr.empty{font-size:14px;color:var(--text3);font-weight:400}
+.top-actions{display:flex;gap:7px;flex-shrink:0;flex-wrap:wrap;align-items:flex-start}
+.icon-btn{display:flex;align-items:center;gap:5px;padding:7px 11px;border-radius:var(--r);background:var(--s1);border:1px solid var(--border);color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;letter-spacing:.2px}
+.icon-btn svg{width:12px;height:12px}
+.icon-btn:hover{border-color:var(--border2);color:var(--text)}
+.icon-btn.success{color:var(--green);border-color:var(--green-b);background:var(--green-bg)}
+.icon-btn.wa{color:#25d366;border-color:rgba(37,211,102,.3);background:rgba(37,211,102,.06)}
+.icon-btn.wa:hover{background:rgba(37,211,102,.12)}
+
+/* CONTACT CARDS */
+.contacts{display:flex;flex-direction:column;gap:12px}
+.contact-card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden}
+.contact-head{padding:14px 16px 10px;border-bottom:1px solid var(--border)}
+.contact-name{font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text);margin-bottom:4px}
+.contact-emails{display:flex;flex-wrap:wrap;gap:6px}
+.email-pill{font-size:10px;font-family:var(--mono);color:var(--text2);background:var(--s2);border:1px solid var(--border);border-radius:4px;padding:2px 7px}
+.contact-nums{padding:8px 0 4px}
+
+/* NUMBER ROWS */
+.num-row{display:flex;align-items:center;gap:8px;padding:7px 16px;transition:background .1s}
+.num-row:hover{background:var(--s2)}
+.num-row.active-call{background:var(--blue-bg);border-left:2px solid var(--blue)}
+.num-row.is-invalid{opacity:.45}
+.num-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.num-dot.valid    {background:var(--text3)}
+.num-dot.green    {background:var(--green);box-shadow:0 0 6px var(--green)}
+.num-dot.red      {background:var(--red);box-shadow:0 0 6px var(--red)}
+.num-dot.invalid  {background:var(--text3);opacity:.4}
+.num-text{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--text);flex:1;letter-spacing:.3px}
+.num-text.invalid{color:var(--text3);text-decoration:line-through;font-size:12px}
+.num-badge{font-size:9px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:2px 7px;border-radius:20px}
+.num-badge.valid    {background:var(--s2);color:var(--text3);border:1px solid var(--border)}
+.num-badge.green    {background:var(--green-bg);color:var(--green);border:1px solid var(--green-b)}
+.num-badge.red      {background:var(--red-bg);color:var(--red);border:1px solid var(--red-b)}
+.num-badge.invalid  {background:var(--s2);color:var(--text3);border:1px solid var(--border)}
+.num-actions{display:flex;gap:5px;align-items:center;flex-shrink:0}
+.nb{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r);border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:all .15s}
+.nb svg{width:12px;height:12px}
+.nb:hover{background:var(--s2);color:var(--text2);border-color:var(--border2)}
+.call-nb{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--r);border:1px solid var(--border2);background:var(--s2);color:var(--text);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.call-nb svg{width:11px;height:11px}
+.call-nb:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.call-nb.end{background:var(--red-bg);border-color:var(--red-b);color:var(--red)}
+.call-nb.end:hover{background:var(--red);border-color:var(--red);color:#fff}
+
+/* FEEDBACK */
+.num-feedback{padding:8px 16px 10px 31px;border-top:1px solid var(--border);background:var(--s2)}
+.fb-outcomes{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.fb-opt{padding:4px 9px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:var(--font);font-size:10px;font-weight:600;cursor:pointer;transition:all .15s;letter-spacing:.2px}
+.fb-opt:hover{border-color:var(--border2);color:var(--text)}
+.fb-opt.wrong.sel    {background:var(--red-bg);border-color:var(--red-b);color:var(--red)}
+.fb-opt.noservice.sel{background:var(--amber-bg);border-color:var(--amber-b);color:var(--amber)}
+.fb-opt.nogood.sel   {background:var(--blue-bg);border-color:var(--blue-b);color:var(--blue)}
+.fb-opt.reset{color:var(--text3);margin-left:auto}
+.notes-row{display:flex;gap:6px}
+.notes-in{flex:1;background:var(--s1);border:1px solid var(--border);border-radius:var(--r);color:var(--text);font-family:var(--font);font-size:11px;padding:6px 9px;transition:border-color .15s}
+.notes-in:focus{outline:none;border-color:var(--border2)}
+.notes-in::placeholder{color:var(--text3)}
+.notes-save{padding:6px 11px;border-radius:var(--r);border:1px solid var(--border);background:var(--s1);color:var(--text2);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.notes-save:hover{border-color:var(--border2);color:var(--text)}
+.notes-save.saved{color:var(--green);border-color:var(--green-b)}
+.outcome-summary{margin-top:7px;font-size:11px;color:var(--text2);font-style:italic}
+.outcome-summary strong{color:var(--text);font-style:normal}
+
+/* EMPTY */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:340px;gap:10px;color:var(--text3);text-align:center}
+.empty-icon{width:52px;height:52px;border-radius:14px;background:var(--s1);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.empty-icon svg{width:24px;height:24px;opacity:.35}
+.empty-t{font-size:15px;font-weight:600;color:var(--text2)}
+.empty-s{font-size:12px;max-width:240px;line-height:1.6}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--s1);border:1px solid var(--border2);border-radius:var(--r2);padding:11px 15px;font-size:12px;color:var(--text);font-weight:500;display:flex;align-items:center;gap:8px;transform:translateY(70px);opacity:0;transition:all .22s cubic-bezier(.4,0,.2,1);pointer-events:none;z-index:999;box-shadow:0 8px 28px rgba(0,0,0,.5);max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.tdot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.tdot.g{background:var(--green)} .tdot.r{background:var(--red)} .tdot.b{background:var(--blue)} .tdot.a{background:var(--amber)}
+
+/* WA IMPORT DROP */
+.wa-import-zone{border:1px dashed var(--border2);border-radius:var(--r);padding:10px 14px;font-size:11px;color:var(--text3);cursor:pointer;transition:all .15s;text-align:center;background:transparent}
+.wa-import-zone:hover{border-color:rgba(37,211,102,.4);color:var(--text2);background:rgba(37,211,102,.04)}
+#waFileInput{display:none}
+
+@media(max-width:700px){
+  .layout{grid-template-columns:1fr}
+  .left{position:static;height:auto}
+  .right-body{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- LEFT PANEL -->
+<div class="left">
+  <div class="left-head">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg viewBox="0 0 24 24"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+      </div>
+      <div>
+        <div class="logo-name">PropertyDialer</div>
+        <div class="logo-sub">Session workspace</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="left-body">
+    <div style="display:flex;flex-direction:column;flex:1;gap:6px">
+      <div class="flabel">Paste Evernote notes</div>
+      <textarea id="noteInput" placeholder="Paste raw property notes here&#10;&#10;Names, emails, phone numbers in any format..."></textarea>
+    </div>
+
+    <div id="statsWrap" style="display:none">
+      <div class="sep" style="margin-bottom:12px"></div>
+      <div class="flabel" style="margin-bottom:8px">Session</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-n g" id="sValid">0</div><div class="stat-l">Valid</div></div>
+        <div class="stat"><div class="stat-n r" id="sInvalid">0</div><div class="stat-l">Invalid</div></div>
+        <div class="stat"><div class="stat-n b" id="sCalled">0</div><div class="stat-l">Called</div></div>
+      </div>
+    </div>
+
+    <div id="waSection">
+      <div class="sep" style="margin:4px 0 12px"></div>
+      <div class="flabel" style="margin-bottom:8px">WhatsApp Checker</div>
+      <div style="display:flex;flex-direction:column;gap:7px">
+        <button class="btn btn-ghost" id="copyWaBtn" onclick="copyForWA()" disabled>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+          Copy for WA Checker
+        </button>
+        <div class="wa-import-zone" onclick="document.getElementById('waFileInput').click()">
+          Drop WA Results Excel here or click to import
+        </div>
+        <input type="file" id="waFileInput" accept=".xlsx,.xls" onchange="importWAResults(this)">
+      </div>
+    </div>
+  </div>
+
+  <div class="left-foot">
+    <button class="btn btn-primary" onclick="handleExtract()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3L5 6.99h3V14h2V6.99h3L9 3zm7 14.01V10h-2v7.01h-3L15 21l4-3.99h-3z"/></svg>
+      Extract &amp; Parse
+    </button>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-green" id="autoDialBtn" onclick="startAutoDial()" disabled style="flex:1">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        Auto-Dial
+      </button>
+      <button class="btn btn-ghost" id="clearBtn" onclick="handleClear()" disabled style="flex:1">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT PANEL -->
+<div class="right">
+
+  <!-- AUTO-DIAL BAR -->
+  <div class="autodial-bar hidden" id="autoDialBar">
+    <div class="ad-status" id="adStatus">Auto-dialing</div>
+    <button class="ad-btn" id="adPauseBtn" onclick="togglePause()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      <span id="adPauseLabel">Pause</span>
+    </button>
+    <button class="ad-btn" onclick="skipNumber()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      <span>Skip Number</span>
+    </button>
+    <button class="ad-btn" onclick="skipPerson()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5.59 7.41L10.18 12l-4.59 4.59L7 18l6-6-6-6zM16 6h2v12h-2z"/></svg>
+      <span>Skip Person</span>
+    </button>
+    <button class="ad-btn danger" onclick="stopAutoDial()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+      <span>Stop</span>
+    </button>
+  </div>
+
+  <!-- WA IMPORT BAR -->
+  <div class="wa-bar hidden" id="waImportBar">
+    <svg viewBox="0 0 24 24" fill="currentColor" style="width:14px;height:14px;color:#25d366;flex-shrink:0"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+    <div class="wa-info" id="waBarMsg">WA results imported</div>
+    <button class="ad-btn" onclick="document.getElementById('waFileInput').click()">Re-import</button>
+  </div>
+
+  <div class="right-body">
+    <div class="right-top">
+      <div class="prop-block">
+        <div class="prop-label">Property</div>
+        <div class="prop-addr empty" id="propAddr">No property loaded</div>
+      </div>
+      <div class="top-actions" id="topActions" style="display:none">
+        <button class="icon-btn" id="copyEvBtn" onclick="handleCopyAll()">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          Copy to Evernote
+        </button>
+      </div>
+    </div>
+    <div id="resultsArea">
+      <div class="empty-state">
+        <div class="empty-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></div>
+        <div class="empty-t">No numbers loaded</div>
+        <div class="empty-s">Paste your Evernote notes on the left and click Extract &amp; Parse</div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"><div class="tdot" id="tdot"></div><span id="tmsg"></span></div>
+
+<!-- SheetJS for Excel reading -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+const S = {
+  contacts: [],      // [{name, emails[], numbers[{id,formatted,e164,waFmt,status,waStatus,feedback:{outcome,note}}]}]
+  address: null,
+  feedback: {},      // key: contactIdx+':'+numId -> {outcome, note}
+  noteInputs: {},    // same key -> live string
+  calling: null,     // {ci, ni} contact/number indices
+  autoDial: false,
+  autoPaused: false,
+  waImported: false,
+  dialQueue: [],     // [{ci,ni}] ordered list of valid numbers to dial
+  dialPos: 0,
+};
+
+// ═══════════════════════════════════════════════════════════
+// PARSING
+// ═══════════════════════════════════════════════════════════
+const PHONE_RX = /(?:\+?1[\s.\-]?)?\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{2,4}(?!\d)/g;
+const EMAIL_RX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const STREET_RX = /\b(St|Ave|Blvd|Rd|Dr|Ln|Ct|Pl|Way|Pkwy|Terr?|Trl|Cir|Hwy|Street|Avenue|Boulevard|Road|Drive|Lane|Court|Place|Terrace|Trail|Circle|Highway|Parkway)\.?\b/i;
+const ADDR_RX   = /^\d+\s+\S.*?\b(?:St|Ave|Blvd|Rd|Dr|Ln|Ct|Pl|Way|Pkwy|Street|Avenue|Boulevard|Road|Drive|Lane|Court|Place|Terrace|Trail|Circle|Highway|Parkway)\b/i;
+
+function parsePhoneStr(raw) {
+  const digits = raw.replace(/\D/g,'');
+  const core = digits.length===11 && digits[0]==='1' ? digits.slice(1) : digits;
+  if(core.length < 7) return null;
+  const area = parseInt(core.slice(0,3));
+  const exch = parseInt(core.slice(3,6));
+  const tollFree = [800,888,877,866,855,844,833,822];
+  let status = 'valid';
+  if(core.length!==10)              status='invalid';
+  else if('01'.includes(core[0]))   status='invalid';
+  else if(/^(\d)\1{9}$/.test(core)) status='invalid';
+  else if(core.slice(6)==='0000')   status='invalid';
+  else if(tollFree.includes(area)||exch===555) status='invalid'; // toll-free treated as invalid for dialing
+  const formatted = core.length===10 ? '('+core.slice(0,3)+') '+core.slice(3,6)+'-'+core.slice(6) : raw.trim();
+  const e164      = core.length===10 ? '+1'+core : null;
+  const waFmt     = core.length===10 ? '+1 ('+core.slice(0,3)+') '+core.slice(3,6)+'-'+core.slice(6) : null;
+  return {id:core, formatted, e164, waFmt, status, waStatus:'unchecked', raw:raw.trim()};
+}
+
+function isNameLine(line) {
+  if(!line || line.length < 2 || line.length > 60) return false;
+  if(EMAIL_RX.test(line)) return false;
+  if(PHONE_RX.test(line)) return false;
+  if(/^\d/.test(line) && STREET_RX.test(line)) return false;
+  if(/^\d{3,}/.test(line)) return false;
+  return /[A-Za-z]{2,}/.test(line);
+}
+
+function parseNotes(text) {
+  // Extract address first
+  let address = null;
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+  for(const line of lines){
+    if(ADDR_RX.test(line) && STREET_RX.test(line)){
+      address = line.replace(/^[-\u2013\u2014*\u2022:]+\s*/,'').trim();
+      break;
+    }
+  }
+  if(!address){
+    const m = text.match(/\d+\s+\w+(?:\s+\w+){0,3}\s+(?:St|Ave|Blvd|Rd|Dr|Ln|Ct|Pl|Way|Street|Avenue|Road|Drive|Lane|Court)\b[^\n]*/i);
+    if(m) address = m[0].trim();
+  }
+
+  // Parse contacts
+  // Strategy: name line -> collect emails + phones until next name line
+  const contacts = [];
+  let current = null;
+
+  const flush = () => {
+    if(current && (current.emails.length > 0 || current.numbers.length > 0 || current.name !== 'Unknown')){
+      // Dedup numbers within this contact
+      const seen = new Set();
+      current.numbers = current.numbers.filter(n=>{ if(seen.has(n.id)) return false; seen.add(n.id); return true; });
+      // Sort: valid first, invalid last
+      current.numbers.sort((a,b)=>{ const o={valid:0,invalid:1}; return (o[a.status]||0)-(o[b.status]||0); });
+      contacts.push(current);
+    }
+  };
+
+  for(const line of lines){
+    if(!line) continue;
+    // Skip address line
+    if(address && line.includes(address.slice(0,15))) continue;
+
+    if(EMAIL_RX.test(line)){
+      if(!current) current = {name:'Unknown', emails:[], numbers:[]};
+      current.emails.push(line.toLowerCase());
+    } else {
+      // Check for phones in this line
+      const phoneMatches = [...line.matchAll(PHONE_RX)].map(m=>m[0]);
+      if(phoneMatches.length > 0){
+        if(!current) current = {name:'Unknown', emails:[], numbers:[]};
+        phoneMatches.forEach(raw=>{ const p=parsePhoneStr(raw); if(p) current.numbers.push(p); });
+      } else if(isNameLine(line)){
+        flush();
+        current = {name:line.replace(/^[-\u2013\u2014*\u2022:]+\s*/,'').trim(), emails:[], numbers:[]};
+      }
+    }
+  }
+  flush();
+
+  if(contacts.length===0 && address){
+    // Address only, no contacts — create empty unknown
+  }
+
+  return {address, contacts};
+}
+
+// ═══════════════════════════════════════════════════════════
+// CLIPBOARD
+// ═══════════════════════════════════════════════════════════
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));
+  } else { fallbackCopy(text); }
+}
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');
+  ta.value=text; ta.style.cssText='position:fixed;top:-9999px;left:-9999px;width:2px;height:2px;opacity:0;';
+  document.body.appendChild(ta); ta.focus(); ta.select();
+  try{document.execCommand('copy');}catch(e){}
+  document.body.removeChild(ta);
+}
+
+// ═══════════════════════════════════════════════════════════
+// WA IMPORT
+// ═══════════════════════════════════════════════════════════
+function importWAResults(input){
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1});
+      // Find header row to identify columns
+      let phoneCol=0, existCol=1;
+      if(rows.length > 0){
+        const hdr = rows[0].map(h=>String(h||'').toLowerCase());
+        const pi = hdr.findIndex(h=>h.includes('phone'));
+        const ei = hdr.findIndex(h=>h.includes('exist')||h.includes('active')||h.includes('status'));
+        if(pi>=0) phoneCol=pi;
+        if(ei>=0) existCol=ei;
+      }
+      // Build lookup: normalize number -> yes/no
+      const lookup = {};
+      rows.slice(1).forEach(row=>{
+        const rawNum = String(row[phoneCol]||'').replace(/\D/g,'');
+        const core = rawNum.length===11 && rawNum[0]==='1' ? rawNum.slice(1) : rawNum;
+        if(core.length===10){
+          lookup[core] = String(row[existCol]||'').toLowerCase().trim() === 'yes';
+        }
+      });
+      // Apply to all contacts
+      let matched=0;
+      S.contacts.forEach(c=>{
+        c.numbers.forEach(n=>{
+          if(lookup.hasOwnProperty(n.id)){
+            n.waStatus = lookup[n.id] ? 'yes' : 'no';
+            // Update status color based on WA result
+            if(n.status === 'valid'){
+              n.status = lookup[n.id] ? 'green' : 'red';
+            }
+            matched++;
+          }
+        });
+      });
+      S.waImported = true;
+      document.getElementById('waImportBar').classList.remove('hidden');
+      document.getElementById('waBarMsg').textContent = 'WA results imported — '+matched+' numbers updated';
+      renderAll();
+      showToast(matched+' numbers updated from WA results','g');
+      input.value='';
+    } catch(err){
+      showToast('Could not read Excel file','r');
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function copyForWA(){
+  const nums = [];
+  S.contacts.forEach(c=>{
+    c.numbers.forEach(n=>{
+      if(n.status==='valid' && n.waFmt) nums.push(n.waFmt);
+    });
+  });
+  if(nums.length===0){ showToast('No valid numbers to export','a'); return; }
+  copyText(nums.join('\n'));
+  showToast('Copied '+nums.length+' numbers for WA Checker','g');
+}
+
+// ═══════════════════════════════════════════════════════════
+// AUTO-DIAL
+// ═══════════════════════════════════════════════════════════
+function buildDialQueue(){
+  const q = [];
+  S.contacts.forEach((c,ci)=>{
+    c.numbers.forEach((n,ni)=>{
+      if(n.status!=='invalid') q.push({ci,ni});
+    });
+  });
+  return q;
+}
+
+function startAutoDial(){
+  S.dialQueue = buildDialQueue();
+  S.dialPos = 0;
+  S.autoDial = true;
+  S.autoPaused = false;
+  if(S.dialQueue.length===0){ showToast('No valid numbers to dial','a'); return; }
+  document.getElementById('autoDialBar').classList.remove('hidden');
+  document.getElementById('autoDialBtn').disabled = true;
+  dialNext();
+}
+
+function dialNext(){
+  if(!S.autoDial || S.autoPaused) return;
+  // Find next number without a "Not in Service" outcome and not already done
+  while(S.dialPos < S.dialQueue.length){
+    const {ci,ni} = S.dialQueue[S.dialPos];
+    const key = ci+':'+S.contacts[ci].numbers[ni].id;
+    const fb = S.feedback[key];
+    if(fb && fb.outcome==='Not in Service'){
+      S.dialPos++; continue;
+    }
+    break;
+  }
+  if(S.dialPos >= S.dialQueue.length){
+    stopAutoDial();
+    showToast('All numbers dialed \u2014 session complete','g');
+    return;
+  }
+  const {ci,ni} = S.dialQueue[S.dialPos];
+  doCall(ci,ni);
+  updateAdBar();
+}
+
+function togglePause(){
+  S.autoPaused = !S.autoPaused;
+  const btn = document.getElementById('adPauseBtn');
+  const label = document.getElementById('adPauseLabel');
+  const status = document.getElementById('adStatus');
+  if(S.autoPaused){
+    label.textContent = 'Resume';
+    btn.classList.add('resume');
+    status.textContent = 'Paused';
+    status.classList.add('paused');
+  } else {
+    label.textContent = 'Pause';
+    btn.classList.remove('resume');
+    status.textContent = 'Auto-dialing';
+    status.classList.remove('paused');
+    dialNext();
+  }
+}
+
+function skipNumber(){
+  S.dialPos++;
+  dialNext();
+}
+
+function skipPerson(){
+  if(S.dialPos >= S.dialQueue.length) return;
+  const {ci} = S.dialQueue[S.dialPos];
+  while(S.dialPos < S.dialQueue.length && S.dialQueue[S.dialPos].ci===ci) S.dialPos++;
+  dialNext();
+}
+
+function stopAutoDial(){
+  S.autoDial = false;
+  S.autoPaused = false;
+  S.calling = null;
+  document.getElementById('autoDialBar').classList.add('hidden');
+  document.getElementById('autoDialBtn').disabled = false;
+  renderAll();
+}
+
+function updateAdBar(){
+  const total = S.dialQueue.length;
+  const pos = Math.min(S.dialPos+1, total);
+  document.getElementById('adStatus').textContent = 'Auto-dialing \u2014 '+pos+' of '+total;
+}
+
+// ═══════════════════════════════════════════════════════════
+// CALLING
+// ═══════════════════════════════════════════════════════════
+function doCall(ci,ni){
+  const n = S.contacts[ci].numbers[ni];
+  S.calling = {ci,ni};
+  renderAll();
+  if(typeof RCAdapter !== 'undefined'){
+    RCAdapter.clickToCall(n.e164||n.formatted, true);
+  } else {
+    window.postMessage({type:'rc-adapter-new-call',phoneNumber:n.e164||n.formatted,toCall:true},'*');
+    window.location.href='tel:'+(n.e164||n.formatted);
+  }
+  showToast('Dialing '+n.formatted,'b');
+}
+
+function handleCall(ci,ni){
+  S.autoDial = false;
+  document.getElementById('autoDialBar').classList.add('hidden');
+  doCall(ci,ni);
+}
+
+function endCall(ci,ni){
+  const key = ci+':'+S.contacts[ci].numbers[ni].id;
+  if(!S.feedback[key]) S.feedback[key]={outcome:null,note:''};
+  S.calling = null;
+  renderAll();
+  showToast('Call ended \u2014 log your outcome','b');
+}
+
+// ═══════════════════════════════════════════════════════════
+// FEEDBACK
+// ═══════════════════════════════════════════════════════════
+function fKey(ci,ni){ return ci+':'+S.contacts[ci].numbers[ni].id; }
+
+function setOutcome(ci,ni,outcome){
+  const key = fKey(ci,ni);
+  const inp = document.getElementById('ni_'+key);
+  if(inp) S.noteInputs[key]=inp.value;
+  if(!S.feedback[key]) S.feedback[key]={outcome:null,note:''};
+  S.feedback[key].outcome = S.feedback[key].outcome===outcome ? null : outcome;
+
+  // If auto-dialing and outcome is logged, advance
+  if(S.autoDial && !S.autoPaused && S.calling && S.calling.ci===ci && S.calling.ni===ni){
+    S.calling = null;
+    S.dialPos++;
+    renderAll();
+    setTimeout(()=>dialNext(), 400);
+  } else {
+    renderAll();
+  }
+}
+
+function setNoteInput(key,val){ S.noteInputs[key]=val; }
+
+function saveNote(ci,ni){
+  const key = fKey(ci,ni);
+  const inp = document.getElementById('ni_'+key);
+  const val = inp ? inp.value : (S.noteInputs[key]||'');
+  if(!S.feedback[key]) S.feedback[key]={outcome:null,note:''};
+  S.feedback[key].note = val;
+  S.noteInputs[key] = val;
+  const btn = document.getElementById('sb_'+key);
+  if(btn){ btn.classList.add('saved'); btn.textContent='Saved \u2713'; setTimeout(()=>{if(btn){btn.classList.remove('saved');btn.textContent='Save';}},1400); }
+  updatePill(ci,ni);
+}
+
+function updatePill(ci,ni){
+  const key = fKey(ci,ni);
+  const pill = document.getElementById('pill_'+key);
+  const fb = S.feedback[key];
+  const n = S.contacts[ci].numbers[ni];
+  if(!pill) return;
+  if(fb && (fb.outcome||(fb.note&&fb.note.trim()))){
+    pill.style.display='';
+    pill.innerHTML='<strong>'+esc(n.formatted)+'</strong>'+(fb.outcome?' \u2014 '+esc(fb.outcome):'')+(fb.note&&fb.note.trim()?' \u00a0\u00b7\u00a0 '+esc(fb.note.trim()):'');
+  } else { pill.style.display='none'; }
+}
+
+function clearFeedback(ci,ni){
+  const key = fKey(ci,ni);
+  delete S.feedback[key]; delete S.noteInputs[key];
+  if(S.calling && S.calling.ci===ci && S.calling.ni===ni) S.calling=null;
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════
+// COPY FUNCTIONS
+// ═══════════════════════════════════════════════════════════
+function copyNum(formatted){
+  copyText(formatted); showToast('Copied '+formatted,'g');
+}
+
+function handleCopyAll(){
+  const now = new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+
+  // Color map
+  const colorMap = {
+    green: '#16a34a',   // dark green — readable on white Evernote bg
+    red:   '#dc2626',   // red
+    valid: '#6b7280',   // grey for unchecked
+  };
+  const emojiMap = { green:'\uD83D\uDFE2', red:'\uD83D\uDD34', valid:'\u26AA' };
+
+  const plainLines = [];
+  const htmlParts  = [];
+
+  // Common styles
+  const fontStyle = 'font-family:Arial,sans-serif;font-size:14px;line-height:1.8;';
+
+  if(S.address){
+    plainLines.push(S.address);
+    plainLines.push('');
+    htmlParts.push('<p style="'+fontStyle+'font-weight:bold;font-size:16px;margin:0 0 12px">'+esc(S.address)+'</p>');
+  }
+
+  S.contacts.forEach((c,ci)=>{
+    const includedNums = c.numbers.filter(n=>{
+      if(n.status==='invalid') return false;
+      const fb = S.feedback[ci+':'+n.id];
+      if(fb && fb.outcome==='Not in Service') return false;
+      return true;
+    });
+    if(includedNums.length===0 && c.emails.length===0) return;
+
+    // Plain text contact block
+    plainLines.push(c.name);
+    c.emails.forEach(e=>plainLines.push(e));
+
+    // HTML contact block
+    htmlParts.push('<p style="'+fontStyle+'font-weight:bold;margin:14px 0 2px;font-size:13px;letter-spacing:0.5px;text-transform:uppercase;color:#111">'+esc(c.name)+'</p>');
+    if(c.emails.length>0){
+      htmlParts.push('<p style="'+fontStyle+'color:#6b7280;font-size:12px;margin:0 0 6px">'+c.emails.map(e=>esc(e)).join(' &nbsp;&bull;&nbsp; ')+'</p>');
+    }
+
+    includedNums.forEach(n=>{
+      const key = ci+':'+n.id;
+      const fb  = S.feedback[key];
+      const colorKey = (n.status==='green'||n.status==='red') ? n.status : 'valid';
+      const color  = colorMap[colorKey];
+      const emoji  = emojiMap[colorKey];
+
+      // Plain text line
+      let plainLine = emoji+' '+n.formatted;
+      if(fb && fb.outcome)                  plainLine += '  \u2014  '+fb.outcome;
+      if(fb && fb.note && fb.note.trim())   plainLine += '  |  '+fb.note.trim();
+      plainLines.push(plainLine);
+
+      // HTML line — colored number + outcome + note
+      let htmlLine = '<span style="color:'+color+';font-weight:600">'+emoji+' '+esc(n.formatted)+'</span>';
+      if(fb && fb.outcome){
+        const outcomeColor = {'Wrong Number':'#dc2626','Not in Service':'#d97706','No Good':'#2563eb'}[fb.outcome]||'#374151';
+        htmlLine += ' <span style="color:'+outcomeColor+';font-weight:500"> &mdash; '+esc(fb.outcome)+'</span>';
+      }
+      if(fb && fb.note && fb.note.trim()){
+        htmlLine += ' <span style="color:#6b7280"> &nbsp;|&nbsp; '+esc(fb.note.trim())+'</span>';
+      }
+      htmlParts.push('<p style="'+fontStyle+'margin:1px 0">'+htmlLine+'</p>');
+    });
+
+    plainLines.push('');
+    htmlParts.push('<p style="margin:0">&nbsp;</p>');
+  });
+
+  const calledCount = Object.keys(S.feedback).filter(k=>S.feedback[k].outcome||S.feedback[k].note).length;
+  const totalValid  = S.contacts.reduce((a,c)=>a+c.numbers.filter(n=>n.status!=='invalid').length,0);
+  const footer      = 'Dialed '+calledCount+' of '+totalValid+' numbers  \u00b7  '+now;
+  plainLines.push(footer);
+  htmlParts.push('<p style="'+fontStyle+'color:#9ca3af;font-size:11px;margin:8px 0 0">'+esc(footer)+'</p>');
+
+  const plainText = plainLines.join('\n');
+  const htmlText  = '<!DOCTYPE html><html><body>'+htmlParts.join('')+'</body></html>';
+
+  // Write both HTML and plain text to clipboard simultaneously
+  // Evernote picks up text/html; plain text is the fallback
+  const writeRich = async () => {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html':  new Blob([htmlText],  {type:'text/html'}),
+          'text/plain': new Blob([plainText], {type:'text/plain'}),
+        })
+      ]);
+    } catch(e) {
+      // ClipboardItem not supported (Firefox, file://) — fall back to plain text
+      copyText(plainText);
+    }
+  };
+
+  writeRich().then(()=>{
+    const btn=document.getElementById('copyEvBtn');
+    if(btn){
+      btn.classList.add('success');
+      btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg> Copied!';
+      showToast('Copied with colors \u2014 paste into Evernote','g');
+      setTimeout(()=>{
+        btn.classList.remove('success');
+        btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg> Copy to Evernote';
+      },2500);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN HANDLERS
+// ═══════════════════════════════════════════════════════════
+function handleExtract(){
+  const text = document.getElementById('noteInput').value.trim();
+  if(!text){showToast('Paste some notes first','a');return;}
+  const {address,contacts} = parseNotes(text);
+  S.address=address; S.contacts=contacts;
+  S.feedback={}; S.noteInputs={}; S.calling=null;
+  S.autoDial=false; S.dialQueue=[]; S.dialPos=0; S.waImported=false;
+  document.getElementById('autoDialBar').classList.add('hidden');
+  document.getElementById('waImportBar').classList.add('hidden');
+  const totalNums = contacts.reduce((a,c)=>a+c.numbers.length,0);
+  renderAll();
+  if(totalNums===0) showToast('No numbers found','a');
+  else showToast('Found '+contacts.length+' contact'+(contacts.length>1?'s':'')+', '+totalNums+' number'+(totalNums>1?'s':''),'g');
+}
+
+function handleClear(){
+  document.getElementById('noteInput').value='';
+  S.contacts=[]; S.address=null; S.feedback={}; S.noteInputs={};
+  S.calling=null; S.autoDial=false; S.waImported=false;
+  document.getElementById('autoDialBar').classList.add('hidden');
+  document.getElementById('waImportBar').classList.add('hidden');
+  renderAll();
+}
+
+// ═══════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════
+function renderAll(){
+  renderAddr();
+  renderStats();
+  renderContacts();
+  const has = S.contacts.length>0;
+  document.getElementById('clearBtn').disabled=!has;
+  document.getElementById('autoDialBtn').disabled=!has||S.autoDial;
+  document.getElementById('copyWaBtn').disabled=!has;
+  document.getElementById('statsWrap').style.display=has?'block':'none';
+  document.getElementById('topActions').style.display=has?'flex':'none';
+}
+
+function renderAddr(){
+  const el=document.getElementById('propAddr');
+  if(S.address){el.textContent=S.address;el.classList.remove('empty');}
+  else if(S.contacts.length>0){el.textContent='Address not detected';el.classList.add('empty');}
+  else{el.textContent='No property loaded';el.classList.add('empty');}
+}
+
+function renderStats(){
+  const valid=S.contacts.reduce((a,c)=>a+c.numbers.filter(n=>n.status!=='invalid').length,0);
+  const invalid=S.contacts.reduce((a,c)=>a+c.numbers.filter(n=>n.status==='invalid').length,0);
+  const called=Object.keys(S.feedback).filter(k=>S.feedback[k]&&(S.feedback[k].outcome||S.feedback[k].note)).length;
+  document.getElementById('sValid').textContent=valid;
+  document.getElementById('sInvalid').textContent=invalid;
+  document.getElementById('sCalled').textContent=called;
+}
+
+function renderContacts(){
+  const area=document.getElementById('resultsArea');
+  if(S.contacts.length===0){
+    area.innerHTML='<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg></div><div class="empty-t">No contacts loaded</div><div class="empty-s">Paste your Evernote notes on the left and click Extract &amp; Parse</div></div>';
+    return;
+  }
+
+  const COPY_IC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>';
+  const WA_IC='<svg viewBox="0 0 24 24" fill="currentColor" style="width:11px;height:11px"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+  const PH_IC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>';
+  const EN_IC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 9c-1.6 0-3.15.25-4.6.72v3.1c0 .39-.23.74-.56.9-.98.49-1.87 1.12-2.66 1.84-.18.18-.43.28-.7.28-.28 0-.53-.11-.71-.29L.29 13.08A.996.996 0 010 12.37c0-.28.11-.53.29-.71C3.34 8.78 7.46 7 12 7s8.66 1.78 11.71 4.66c.18.18.29.43.29.71 0 .28-.11.53-.29.71l-2.48 2.48c-.18.18-.43.29-.71.29-.27 0-.52-.1-.7-.28a11.27 11.27 0 00-2.67-1.85.996.996 0 01-.56-.9v-3.1C15.15 9.25 13.6 9 12 9z"/></svg>';
+
+  const html = S.contacts.map((c,ci)=>{
+    const emailsHtml = c.emails.length > 0
+      ? '<div class="contact-emails">'+c.emails.map(e=>'<span class="email-pill">'+esc(e)+'</span>').join('')+'</div>'
+      : '';
+
+    const numsHtml = c.numbers.map((n,ni)=>{
+      const key = ci+':'+n.id;
+      const fb = S.feedback[key];
+      const isActive = S.calling && S.calling.ci===ci && S.calling.ni===ni;
+      const isInvalid = n.status==='invalid';
+      const noteVal = S.noteInputs[key]!==undefined ? S.noteInputs[key] : (fb&&fb.note?fb.note:'');
+
+      // Dot and badge class
+      const dotCls = isInvalid?'invalid': n.status==='green'?'green': n.status==='red'?'red':'valid';
+      const badgeCls = dotCls;
+      const badgeTxt = isInvalid?'Invalid': n.status==='green'?'WA Active': n.status==='red'?'Not on WA':'Valid';
+
+      const callBtn = isInvalid ? '' : isActive
+        ? '<button class="call-nb end" onclick="endCall('+ci+','+ni+')">'+EN_IC+' End Call</button>'
+        : '<button class="call-nb" onclick="handleCall('+ci+','+ni+')">'+PH_IC+' Call</button>';
+
+      const pillTxt = (fb&&(fb.outcome||(fb.note&&fb.note.trim())))
+        ? '<strong>'+esc(n.formatted)+'</strong>'+(fb.outcome?' \u2014 '+esc(fb.outcome):'')+(fb.note&&fb.note.trim()?' \u00a0\u00b7\u00a0 '+esc(fb.note.trim()):'')
+        : '';
+
+      const feedbackHtml = isInvalid ? '' : `
+        <div class="num-feedback">
+          <div class="fb-outcomes">
+            ${['Wrong Number','Not in Service','No Good'].map(o=>{
+              const cls={'Wrong Number':'wrong','Not in Service':'noservice','No Good':'nogood'}[o];
+              const sel=(fb&&fb.outcome===o)?' sel':'';
+              return '<button class="fb-opt '+cls+sel+'" onclick="setOutcome('+ci+','+ni+',\''+o+'\')">'+o+'</button>';
+            }).join('')}
+            <button class="fb-opt reset" onclick="clearFeedback('+ci+','+ni+')">Reset</button>
+          </div>
+          <div class="notes-row">
+            <input class="notes-in" id="ni_${key}" type="text" placeholder="Add notes\u2026" value="${esc(noteVal)}" oninput="setNoteInput('${key}',this.value)" onkeydown="if(event.key==='Enter')saveNote(${ci},${ni})">
+            <button class="notes-save" id="sb_${key}" onclick="saveNote(${ci},${ni})">Save</button>
+          </div>
+          <div class="outcome-summary" id="pill_${key}"${pillTxt?'':' style="display:none"'}>${pillTxt}</div>
+        </div>`;
+
+      return `<div>
+        <div class="num-row${isActive?' active-call':''}${isInvalid?' is-invalid':''}">
+          <div class="num-dot ${dotCls}"></div>
+          <span class="num-text${isInvalid?' invalid':''}">${esc(n.formatted)}</span>
+          <span class="num-badge ${badgeCls}">${badgeTxt}</span>
+          <div class="num-actions">
+            ${!isInvalid?'<button class="nb" onclick="copyNum(\''+esc(n.formatted)+'\')" title="Copy">'+COPY_IC+'</button>':''}
+            ${!isInvalid&&n.waFmt?'<a class="nb" href="https://wa.me/'+n.core+'" target="_blank" title="WhatsApp">'+WA_IC+'</a>':''}
+            ${callBtn}
+          </div>
+        </div>
+        ${feedbackHtml}
+      </div>`;
+    }).join('');
+
+    return `<div class="contact-card">
+      <div class="contact-head">
+        <div class="contact-name">${esc(c.name)}</div>
+        ${emailsHtml}
+      </div>
+      <div class="contact-nums">${numsHtml}</div>
+    </div>`;
+  }).join('');
+
+  area.innerHTML='<div class="contacts">'+html+'</div>';
+}
+
+// ═══════════════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════════════
+function esc(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+let toastTimer;
+function showToast(msg,color){
+  const t=document.getElementById('toast');
+  document.getElementById('tmsg').textContent=msg;
+  document.getElementById('tdot').className='tdot '+(color||'g');
+  clearTimeout(toastTimer); t.classList.add('show');
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+window.addEventListener('message',e=>{
+  if(e.data&&e.data.type==='rc-call-end-ot'&&S.calling){
+    const {ci,ni}=S.calling;
+    endCall(ci,ni);
+  }
+});
+
+// Drag & drop on WA import zone
+document.addEventListener('DOMContentLoaded',()=>{
+  const zone = document.querySelector('.wa-import-zone');
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.style.borderColor='rgba(37,211,102,.5)';});
+  zone.addEventListener('dragleave',()=>{zone.style.borderColor='';});
+  zone.addEventListener('drop',e=>{
+    e.preventDefault(); zone.style.borderColor='';
+    const file=e.dataTransfer.files[0];
+    if(!file) return;
+    const fakeInput={files:[file]};
+    importWAResults(fakeInput);
+  });
+});
+
+renderAll();
+</script>
+</body>
+</html>
